@@ -70,18 +70,18 @@
   const region = { ladakh: 'roadladakh', kashmir: 'roadkashmir', rajasthan: 'rajroad', kerala: 'roadkerala', darjeeling: 'roadsikkim', meghalaya: 'roadmegh', goa: 'roadgoa', hampi: 'roadhampi', varanasi: 'roadup', andaman: 'cycle' }[p.place], water = { kerala: 'houseboat', goa: 'kayakgoa', hampi: 'coracle', andaman: 'ferry' }[p.place];
   const ride = g => g.m === 'fly' ? (/leh|sxr/.test(g.a + g.b) ? 'himalayawindow' : 'wing') : g.m === 'train' ? (p.id === 'toytrain' ? 'toytrain' : /ghats|ganga/.test(p.id) ? 'vandebharat' : 'indiantrain') : g.m === 'boat' ? water : g.m === 'walk' ? 'nongriatsteps' : region;
   const pics = t => Array.from({ length: F.n[t] || 0 }, (_, i) => shot(t, i + 1));
-  const PIC = 5.5, steps = [{ type: 'over', secs: 1 }]; let where = plan.from;
+  const LEAD = .45, PIC = 4.95, steps = [{ type: 'over', secs: 1 }]; let where = plan.from;
   plan.days.forEach((d, i) => {
     let m = 0, t = 0; d.steps = [];
     for (const c of (F.seq[p.id] || {})[i + 1] || 'm'.repeat(d.legs.length) + 't'.repeat(d.todo.length)) {
       let s; if (c === 'm') { const g = d.legs[m++]; where = g.b; s = { type: 'move', g, day: i, pics: pics(ride(g)).slice(0, 1), go: 1.2 + Math.min(1, g.km / 1200) }; s.secs = s.go + 2.6; }
-      else { const [tag, topic] = F.trips[p.id][i][t]; s = { type: 'do', day: i, at: where, text: d.todo[t++], tag, pics: pics(topic) }; s.secs = Math.max(8, s.pics.length * PIC); }
+      else { const [tag, topic] = F.trips[p.id][i][t]; s = { type: 'do', day: i, at: where, text: d.todo[t++], tag, pics: pics(topic) }; s.secs = Math.max(7.2, s.pics.length * PIC); }
       s.i = steps.length; steps.push(s); d.steps.push(s);
     }
   });
   steps.push({ type: 'end', secs: 1e9 }); steps.forEach((s, i) => { s.i = i; });
 
-  const clockwork = { anim: 0, wait: 0 }, face = { f: 1 }, me = { x: 0, y: 0, r: 0, shape: 'pin', f: 1 };
+  const clockwork = { anim: 0, wait: 0, photo: 0 }, face = { f: 1 }, me = { x: 0, y: 0, r: 0, shape: 'pin', f: 1 };
   let cur = null, phone = {}, lit = null, words = null, whole, stay, spotAt = { x: 0, y: 0 }, from = null, auto = false, hold = false, seen = false, dirty = true, pic = 0;
   const mix = (a, b, t) => a * Math.pow(b / a, t), ease = t => t * t * (3 - 2 * t);
 
@@ -100,7 +100,7 @@
     if (s.type === 'over' || s.type === 'end') { c = whole; put(o, 'pin'); }
     else if (s.type === 'do') { const a = spot[s.at], k = stay(s.at) * .8; c = { x: a.x + (v.eye.x - spotAt.x) / k, y: a.y + (v.eye.y - spotAt.y) / k, k }; put(a, 'pin'); }
     else {
-      const g = s.g, t = still ? 1 : clamp(0, 1, (T0 - .45) / s.go), e = ease(t), P = along(g, e), k = Math.sqrt(Math.sin(Math.PI * t)), a = Math.min(stay(g.a), g.fit.k * 4), b = Math.min(stay(g.b), g.fit.k * 4); g.t = e;
+      const g = s.g, t = still ? 1 : clamp(0, 1, (T0 - LEAD) / s.go), e = ease(t), P = along(g, e), k = Math.sqrt(Math.sin(Math.PI * t)), a = Math.min(stay(g.a), g.fit.k * 4), b = Math.min(stay(g.b), g.fit.k * 4); g.t = e;
       c = { x: P.x + (g.fit.x - P.x) * k * .55, y: P.y + (g.fit.y - P.y) * k * .55, k: mix(mix(a, b, t), g.fit.k, k) };
       const q = along(g, e - .06), f = along(g, e + .06), dx = f.x - q.x, dy = f.y - q.y, side = dx < 0 ? -1 : 1;
       if (g.m === 'fly') put(P, 'plane', Math.atan2(dy, dx) * 57.3); else if (g.m === 'walk') put(P, 'pin'); else put(P, how[g.m][1], clamp(-16, 16, Math.atan2(dy, Math.abs(dx)) * 57.3) * side, side);
@@ -112,6 +112,9 @@
   }
 
   /* ---------- moving between steps ---------- */
+  // the bar on the Play button: on the road it is the same number as the clock and km on the map, so it fills exactly on arrival
+  const road = s => s.type === 'move' && !still, done = s => road(s) ? ease(clamp(0, 1, (clockwork.anim - LEAD) / s.go)) : Math.min(1, clockwork.wait / s.secs);
+  const over = s => road(s) ? clockwork.anim >= LEAD + s.go + .4 : clockwork.wait >= s.secs;
   const shut = s => s.type === 'move' ? s.go + 1 : 2; // when a step has stopped moving
   function go(i) {
     i = clamp(0, steps.length - 1, i); from = cur ? { x: v.cam.x, y: v.cam.y, k: v.cam.k } : null; cur = steps[i]; clockwork.anim = clockwork.wait = 0; hold = false; dirty = true;
@@ -121,7 +124,7 @@
   }
   function buttons() {
     const b = $('jPlay'); $('jPrev').disabled = !cur.i; $('jNext').disabled = cur.type === 'end';
-    b.textContent = auto ? 'Stop' : cur.type === 'end' ? 'Watch again' : cur.i ? 'Play' : 'Play the trip'; b.classList.toggle('playing', auto); b.style.setProperty('--t', auto || hold ? Math.min(1, clockwork.wait / cur.secs).toFixed(3) : 0);
+    b.textContent = auto ? 'Stop' : cur.type === 'end' ? 'Watch again' : cur.i ? 'Play' : 'Play the trip'; b.classList.toggle('playing', auto); b.style.setProperty('--t', auto || hold ? done(cur).toFixed(3) : 0);
   }
   function play(on) { auto = on; hold = !on; if (on && (cur.type === 'over' || cur.type === 'end')) go(1); buttons(); if (on && !seen) DTC.scrollTo($('journey')); }
   function photos(s) {
@@ -131,7 +134,7 @@
     el.append(b); turn(0); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('in')));
   }
   function turn(n) { // bring photo n to the front of the stack
-    const b = $('jShots').lastElementChild; if (!b) return; const f = $$('figure', b), l = f.length; pic = (n + l) % l;
+    const b = $('jShots').lastElementChild; if (!b) return; const f = $$('figure', b), l = f.length; pic = (n + l) % l; clockwork.photo = 0;
     f.forEach((x, j) => { x.dataset.p = Math.min(3, (j - pic + l) % l); }); $$('.dots i', b).forEach((x, j) => x.classList.toggle('on', j === pic));
   }
   $('jNext').onclick = () => go(cur.i + 1); $('jPrev').onclick = () => go(cur.i - 1); $('jPlay').onclick = () => play(!auto);
@@ -158,14 +161,14 @@
     row.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; if (!end() || performance.now() - arrived < 700 || e.deltaX < 0) { push = 0; return; } if ((push += e.deltaX) > 160) { push = 0; finish(); } }, { passive: true }); }
   { // on the map: swipe flicks through the stack, a tap opens it; up and down still scrolls the page
     const el = $('jShots'); let x = null, swiped = false; el.addEventListener('pointerdown', e => { x = e.clientX; swiped = false; });
-    el.addEventListener('pointerup', e => { if (x === null || !cur.pics || e.target.closest('button')) return; const d = e.clientX - x; x = null; if (Math.abs(d) > 30) { swiped = true; turn(pic + (d > 0 ? -1 : 1)); clockwork.wait = pic * PIC; } }); el.addEventListener('pointercancel', () => { x = null; });
-    el.addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f) { turn(pic + +f.dataset.f); clockwork.wait = pic * PIC; } else if (swiped) swiped = false; else if (cur.pics && cur.pics.length && e.target.closest('.deck:not(.bye)')) open(); });
+    el.addEventListener('pointerup', e => { if (x === null || !cur.pics || e.target.closest('button')) return; const d = e.clientX - x; x = null; if (Math.abs(d) > 30) { swiped = true; turn(pic + (d > 0 ? -1 : 1)); } }); el.addEventListener('pointercancel', () => { x = null; });
+    el.addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f) { turn(pic + +f.dataset.f); } else if (swiped) swiped = false; else if (cur.pics && cur.pics.length && e.target.closest('.deck:not(.bye)')) open(); });
   }
   gsap.ticker.add((t, ms) => { // runs before the map paints
     if (!cur || !v.shown || big.open) return; const dt = Math.min(.25, ms / 1000), s = cur; if (dirty || (!hold && clockwork.anim < shut(s))) { if (!hold) clockwork.anim += dt; dirty = false; show(); }
-    if (!auto || !seen || document.hidden) return; clockwork.wait += dt; $('jPlay').style.setProperty('--t', Math.min(1, clockwork.wait / s.secs).toFixed(3));
-    if (s.type === 'do' && s.pics.length > 1) { const n = Math.min(s.pics.length - 1, Math.floor(clockwork.wait / PIC)); if (n !== pic) turn(n); }
-    if (clockwork.wait >= s.secs) go(s.i + 1);
+    if (!auto || !seen || document.hidden) return; clockwork.wait += dt; clockwork.photo += dt; $('jPlay').style.setProperty('--t', done(s).toFixed(3));
+    if (s.type === 'do' && s.pics.length > 1) { if (clockwork.photo >= PIC && pic < s.pics.length - 1) turn(pic + 1); } // a swipe gives that photo its own full look, the bar keeps going
+    if (over(s)) go(s.i + 1);
   }, false, true);
 
   /* ---------- the big words beside the place ---------- */
@@ -246,7 +249,7 @@
       gsap.from('.t-foot,.back', { opacity: 0, y: 18, duration: .9, delay: .35, ease: 'power3.out', clearProps: 'transform,opacity' }); gsap.to('#tPhoto', { yPercent: 9, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
     }
     ScrollTrigger.addEventListener('refresh', measure); ScrollTrigger.refresh(); T.start(scenes);
-    let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === rw && small() && Math.abs(innerHeight - rh) < 140) return; rw = innerWidth; rh = innerHeight; frame(); photos(cur); ScrollTrigger.refresh(); }, 160); });
+    let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === rw && small() && Math.abs(innerHeight - rh) < 140) return; rw = innerWidth; rh = innerHeight; frame(); const at = pic; photos(cur); if (at) turn(at); ScrollTrigger.refresh(); }, 160); });
     const fresh = kind === 'reload'; if (fresh && location.hash) history.replaceState(null, '', location.pathname + location.search); // a refresh starts from the top
     const h = !fresh && location.hash && location.hash !== '#top' && document.querySelector(location.hash), y = (kind === 'back_forward' && mem) || h || 0;
     if (y) requestAnimationFrame(() => lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : typeof y === 'number' ? window.scrollTo(0, y) : y.scrollIntoView());
