@@ -10,8 +10,8 @@
 <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<script>(d=>{d.classList.add('js');try{if(localStorage.dtTheme==='dark')d.dataset.theme='dark'}catch{}})(document.documentElement)</script>
 <link rel="stylesheet" href="css/style.css">
-<script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="trip">
 <a class="skip" href="#written">Skip to the written plan</a>
@@ -22,7 +22,9 @@
     <span class="brand-mark" aria-hidden="true"><svg class="on-light"><use href="#mark"/></svg><svg class="on-dark"><use href="#mark-dark"/></svg></span>
     <span class="brand-text"><b>Delta Trips</b><i data-tagline><b>One life.</b> Take the trip.</i></span>
   </a>
+  <script>DTShell.ways()</script>
   <nav aria-label="Main"><a href="#dates">Dates</a><a href="#journey">The journey</a><a href="#written">Day by day</a><a href="index.html#packages">All trips</a></nav>
+  <script>DTShell.theme()</script>
   <a class="btn" href="#plan">Enquire</a>
 </header>
 
@@ -47,11 +49,15 @@
   <section class="journey" id="journey" data-nav="light" aria-label="The journey on the map">
     <div class="j-stage" id="jStage">
       <canvas id="jCanvas" role="img" aria-label="Map of the route"></canvas>
-      <figure class="j-photo" id="jPhoto"><img alt=""></figure>
+      <div class="j-shots" id="jShots"></div>
       <p class="j-tag" id="jTag" aria-hidden="true"></p>
       <div class="j-panel" id="jPanel"></div>
       <div class="j-rail" id="jRail"></div>
-      <button class="btn ghost j-play" id="jPlay" type="button">Play the trip</button>
+      <div class="j-go" id="jGo">
+        <button class="btn ghost" id="jPrev" type="button">Previous</button>
+        <button class="round j-play" id="jPlay" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M9 6v12M15 6v12"/><path class="b" d="M8.500 5.500v13l10-6.500z"/></svg></button>
+        <button class="btn j-next" id="jNext" type="button">Next</button>
+      </div>
       <div class="map-ctl">
       <button class="round" id="zIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="round" id="zOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -81,6 +87,7 @@
 <script src="js/geo.js"></script>
 <script src="js/data.js"></script>
 <script src="js/journeys.js"></script>
+<script src="js/photos.js"></script>
 <script src="js/select.js"></script>
 <script src="js/common.js"></script>
 <script src="js/mapview.js"></script>

@@ -1,10 +1,28 @@
 /* The map engine shared by both pages: draws India on a canvas and handles zooming, dragging and pinching. */
 window.DTMapView = (() => {
-  const M = DT_MAP, G = DT_GEO, INK = '#211630', P = s => new Path2D(s);
-  const land = P(M.land), inner = P(M.inner), rivers = P(G.rivers), lakes = P(G.lakes);
+  const M = DT_MAP, G = DT_GEO, P = s => new Path2D(s);
+  const land = P(M.land), far = P(M.far), inner = P(M.inner), rivers = P(G.rivers), lakes = P(G.lakes);
+  const C = {}, tint = () => Object.assign(C, document.documentElement.dataset.theme === 'dark'
+    ? { ink: '#EADFEA', land: '#221733', hi: '#4A2140', river: '#33566B', lake: '#274659', inner: '#5B4A6E', town: '#A698B3', halo: '#150D20', line: '#F2417E' }
+    : { ink: '#211630', land: '#fff', hi: '#FFEADF', river: '#BBD9E4', lake: '#D6E9F0', inner: '#A99BB4', town: '#8D8199', halo: '#fff', line: '#D9145A' });
+  tint();
   const clamp = (a, b, v) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { x = clamp(0, 1, (x - a) / (b - a)); return x * x * (3 - 2 * x); };
   // same projection the outlines were drawn with
   const R = Math.PI / 180, project = (lon, lat) => [(lon * 111319.49079 - 7513980) / 3395330 * 2644 - 24, (4521389 - Math.log(Math.tan((90 + lat) * R / 2)) * 6378137) / 3852248 * 3000 - 27];
+
+  /* Zoomed in, a far more detailed outline takes over: whole states as shapes, borders in short pieces, and only what is on screen gets drawn. */
+  let fine = null, asked = false; const waiting = [];
+  function wantFine() {
+    if (asked) return; asked = true; const s = document.createElement('script'); s.src = 'js/map-fine.js';
+    s.onload = () => {
+      const F = DT_FINE, A = F.a.map(a => { const o = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { o[i] = (x += a[i]) / 20; o[i + 1] = (y += a[i + 1]) / 20; } return o; });
+      const inside = new Set(F.in), bits = { edge: [], inner: [] }, box = () => [1e9, 1e9, -1e9, -1e9], grow = (b, x, y) => { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; };
+      A.forEach((a, i) => { for (let j = 0; j < a.length - 2; j += 240) { const p = new Path2D(), b = box(), e = Math.min(a.length, j + 242); for (let q = j; q < e; q += 2) { q === j ? p.moveTo(a[q], a[q + 1]) : p.lineTo(a[q], a[q + 1]); grow(b, a[q], a[q + 1]); } bits[inside.has(i) ? 'inner' : 'edge'].push({ p, b }); } });
+      const states = F.s.map(ps => { const p = new Path2D(), b = box(); for (const poly of ps) for (const r of poly) { let on = false; for (const i of r) { const a = A[i < 0 ? ~i : i], l = a.length; for (let q = 0; q < l; q += 2) { const z = i < 0 ? l - 2 - q : q; on ? p.lineTo(a[z], a[z + 1]) : p.moveTo(a[z], a[z + 1]); on = true; grow(b, a[z], a[z + 1]); } } p.closePath(); } return { p, b }; });
+      fine = { ...bits, states, hi: F.hi }; waiting.forEach(f => f());
+    };
+    document.head.append(s);
+  }
 
   // small line drawings that sit beside a stop
   const art = {
@@ -25,6 +43,7 @@ window.DTMapView = (() => {
     const c = cv.getContext('2d', { alpha: true });
     const cam = { x: M.w / 2, y: M.h / 2, k: .28 }, eye = { x: 0, y: 0 }; // map point cam.x,cam.y sits at screen point eye
     const v = { cam, eye, W: 0, H: 0, project, land: { w: M.w, h: M.h }, hi: null, hiA: 0, min: .2, max: 14, layers: [], block: [], onMove: null };
+    waiting.push(() => { dirty = true; }); addEventListener('load', () => setTimeout(wantFine, 1200));
     let dpr = 1, dirty = true, tw = null, zoom = null, vel = null;
     const wide = new Map();
 
@@ -38,22 +57,24 @@ window.DTMapView = (() => {
     v.fly = (to, dur, o = {}) => { v.stop(); const a = { ...cam }, q = { t: 0 }; tw = gsap.to(q, { t: 1, duration: dur, ease: o.ease || 'power2.inOut', onUpdate() { const t = q.t; v.set({ x: a.x + (to.x - a.x) * t, y: a.y + (to.y - a.y) * t, k: a.k * Math.pow(to.k / a.k, t) * (1 - (o.dip || 0) * Math.sin(Math.PI * t)) }); o.step && o.step(t); }, onComplete: () => { tw = null; o.done && o.done(); } }); return tw; };
     Object.defineProperty(v, 'busy', { get: () => !!tw });
 
-    v.icon = (name, x, y, s, a = 1) => { const p = art[name]; if (!p || a <= 0) return; c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(s, s); c.lineWidth = 1.1 / s; c.strokeStyle = INK; c.fillStyle = '#fff'; c.fill(p[0]); c.stroke(p[0]); c.lineWidth = .8 / s; c.stroke(p[1]); c.restore(); };
-    v.label = (text, x, y, o = {}) => { c.font = o.font || '500 12px Figtree, sans-serif'; c.textAlign = o.align || 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.globalAlpha = o.a === undefined ? 1 : o.a; c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeText(text, x, y); c.fillStyle = o.color || INK; c.fillText(text, x, y); c.globalAlpha = 1; };
+    v.icon = (name, x, y, s, a = 1) => { const p = art[name]; if (!p || a <= 0) return; c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(s, s); c.lineWidth = 1.1 / s; c.strokeStyle = C.ink; c.fillStyle = C.land; c.fill(p[0]); c.stroke(p[0]); c.lineWidth = .8 / s; c.stroke(p[1]); c.restore(); };
+    v.label = (text, x, y, o = {}) => { c.font = o.font || '500 12px Figtree, sans-serif'; c.textAlign = o.align || 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.globalAlpha = o.a === undefined ? 1 : o.a; c.strokeStyle = C.halo; c.lineWidth = 4; c.strokeText(text, x, y); c.fillStyle = o.color || C.ink; c.fillText(text, x, y); c.globalAlpha = 1; };
     v.curve = (d, color, w, a = 1, dash) => { c.save(); world(); c.strokeStyle = color; c.lineWidth = w / cam.k; c.globalAlpha = a; c.lineJoin = c.lineCap = 'round'; if (dash) c.setLineDash(dash.map(n => n / cam.k)); c.stroke(d); c.restore(); };
     v.onLand = (x, y) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); const q = c.isPointInPath(land, x, y); c.restore(); return q; };
-    v.ctx = c;
+    v.ctx = c; v.C = C; addEventListener('dt-theme', () => { tint(); dirty = true; });
     function world() { const k = cam.k * dpr; c.setTransform(k, 0, 0, k, (eye.x - cam.x * cam.k) * dpr, (eye.y - cam.y * cam.k) * dpr); }
 
     function paint() {
       const k = cam.k;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); world();
-      c.lineJoin = c.lineCap = 'round'; c.fillStyle = '#fff'; c.fill(land);
-      if (v.hi && v.hiA > 0) { c.globalAlpha = v.hiA; c.fillStyle = '#FFEADF'; c.fill(v.hi); c.globalAlpha = 1; }
+      const near = k > 1.6 && fine, L = cam.x - eye.x / k - 4, T = cam.y - eye.y / k - 4, R = L + v.W / k + 8, B = T + v.H / k + 8, seen = q => q.b[0] < R && q.b[2] > L && q.b[1] < B && q.b[3] > T;
+      if (k > 1.6) wantFine();
+      c.lineJoin = c.lineCap = 'round'; c.fillStyle = C.land; if (near) { for (const q of fine.states) if (seen(q)) c.fill(q.p); } else c.fill(k < .5 ? far : land);
+      if (v.hi && v.hiA > 0) { c.globalAlpha = v.hiA; c.fillStyle = C.hi; if (near && v.hiId) { for (const i of fine.hi[v.hiId]) if (seen(fine.states[i])) c.fill(fine.states[i].p); } else c.fill(v.hi); c.globalAlpha = 1; }
       const w = ss(.34, .7, k);
-      if (w > 0) { c.globalAlpha = w; c.strokeStyle = '#BBD9E4'; c.lineWidth = (1 + ss(1, 6, k)) / k; c.stroke(rivers); c.fillStyle = '#D6E9F0'; c.fill(lakes); c.globalAlpha = 1; }
-      c.strokeStyle = '#A99BB4'; c.lineWidth = .9 / k; c.stroke(inner);
-      c.strokeStyle = INK; c.lineWidth = 1.3 / k; c.stroke(land);
+      if (w > 0) { c.globalAlpha = w; c.strokeStyle = C.river; c.lineWidth = (1 + ss(1, 6, k)) / k; c.stroke(rivers); c.fillStyle = C.lake; c.fill(lakes); c.globalAlpha = 1; }
+      c.strokeStyle = C.inner; c.lineWidth = .9 / k; if (near) { for (const q of fine.inner) if (seen(q)) c.stroke(q.p); } else c.stroke(inner);
+      c.strokeStyle = C.ink; c.lineWidth = 1.3 / k; if (near) { for (const q of fine.edge) if (seen(q)) c.stroke(q.p); } else c.stroke(k < .5 ? far : land);
       c.setTransform(dpr, 0, 0, dpr, 0, 0); v.block = [];
       for (const f of v.layers) { c.setTransform(dpr, 0, 0, dpr, 0, 0); f(c, v); }
       c.setTransform(dpr, 0, 0, dpr, 0, 0); towns();
@@ -66,7 +87,7 @@ window.DTMapView = (() => {
         if (r > top) break; if (v.skip && v.skip.has(n)) continue; const s = v.toScreen(x, y); if (s.x < -80 || s.y < 60 || s.x > v.W + 20 || s.y > v.H + 10) continue;
         let w = wide.get(n); if (!w) wide.set(n, w = c.measureText(n).width);
         const b = [s.x - 5, s.y - 9, s.x + w + 10, s.y + 9]; if (used.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue; used.push(b);
-        c.fillStyle = '#8D8199'; c.beginPath(); c.arc(s.x, s.y, 2, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeText(n, s.x + 7, s.y); c.fillText(n, s.x + 7, s.y);
+        c.fillStyle = C.town; c.beginPath(); c.arc(s.x, s.y, 2, 0, 7); c.fill(); c.strokeStyle = C.halo; c.lineWidth = 3; c.strokeText(n, s.x + 7, s.y); c.fillText(n, s.x + 7, s.y);
       }
     }
 

@@ -77,17 +77,17 @@
 
   /* ---------- intro: once per visit ---------- */
   function ready() { io.observe($('heroVideo')); lenis && lenis.start(); }
-  function skipIntro() { $('intro').classList.add('done'); nav.classList.remove('pre'); $('heroClip').classList.remove('pre'); T.start(scenes); ready(); }
+  function skipIntro() { document.documentElement.classList.remove('intro-on'); $('intro').classList.add('done'); nav.classList.remove('pre'); $('heroClip').classList.remove('pre'); T.start(scenes); ready(); }
   function intro() {
     scrollTo(0, 0); lenis && lenis.stop();
     const box = $('intro'), lock = $('lock'), clip = $('heroClip'), mark = lock.querySelector('.lock-mark'), b = lock.querySelector('b'), i = lock.querySelector('i');
     const sb = SplitText.create(b, { type: 'chars' }), si = SplitText.create(i, { type: 'words' });
     const L = lock.getBoundingClientRect(), K = mark.getBoundingClientRect(), N = $('brand').getBoundingClientRect(), u = K.width / 100, shift = vw / 2 - (K.left + K.width / 2);
     const from = [K.left + 50 * u, K.top + 9 * u, K.left + 92 * u, K.top + 88 * u, K.left + 8 * u, K.top + 88 * u], cx = K.left + 50 * u;
-    const dawn = DTLogo.build($('dawn'), 'dw'), box0 = { x: cx, y: K.top + 50 * u, w: K.width }, o = { t: 0 };
+    const dawn = DTLogo.build($('dawn'), 'dw', document.documentElement.dataset.theme === 'dark'), box0 = { x: cx, y: K.top + 50 * u, w: K.width }, o = { t: 0 };
     const to = [cx, -vh * 1.5, cx + vw * 1.7, vh * 1.08, cx - vw * 1.7, vh * 1.08], c = { p: 0 };
     const setClip = () => { const q = from.map((v, k) => (v + (to[k] - v) * c.p).toFixed(1)); clip.style.clipPath = `polygon(${q[0]}px ${q[1]}px,${q[2]}px ${q[3]}px,${q[4]}px ${q[5]}px)`; };
-    box.style.visibility = 'visible';
+    box.style.visibility = 'visible'; document.documentElement.classList.remove('intro-on');
     const tl = gsap.timeline({ onComplete: () => { box.classList.add('done'); ready(); } });
     const paint = () => { const x = DTLogo.draw(dawn, o.t, vw, vh, box0); lock.style.transform = `translateX(${shift * (1 - x)}px)`; }; paint();
     // colours cover the page, then pour into one triangle while the name comes out beside it
@@ -108,20 +108,27 @@
     const hurry = () => tl.timeScale(3.5); ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(ev => addEventListener(ev, hurry, { once: true, passive: true }));
   }
 
+  /* ---------- back goes up one part of the page (or to the trip you came from), home goes to the top ---------- */
+  const came = /trip\.html/.test(document.referrer) && history.length > 1, order = ['hero', 'map', 'packages', 'plan'];
+  const where = () => order.reduce((n, id, i) => scrollY > secs[id].t - vh * .4 ? i : n, 0);
+  const ways = () => { if (secs.hero) { const n = where(); $('ways').classList.toggle('on', n > 0 || came); $('goHome').hidden = !n; } };
+  addEventListener('scroll', ways, { passive: true });
+  $('goHome').href = '#top'; $('goBack').onclick = () => { const n = where(); if (n) DTC.scrollTo(n === 1 ? 0 : $(order[n - 1])); else history.back(); };
+
   /* ---------- go ---------- */
   let mem = {}; try { mem = JSON.parse(sessionStorage.dt || '{}'); } catch {}
   addEventListener('pagehide', () => { try { sessionStorage.dt = JSON.stringify({ seen: 1, y: scrollY, F, all }); } catch {} });
   const nt = performance.getEntriesByType('navigation')[0], back = nt && nt.type === 'back_forward' && mem.F;
   if (back) { Object.assign(F, mem.F); all = mem.all; words(); }
-  nav.classList.add('pre'); $('heroClip').classList.add('pre');
+  const play = document.documentElement.classList.contains('intro-on'); if (play) { nav.classList.add('pre'); $('heroClip').classList.add('pre'); }
   Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1800))]).then(() => {
     X.resize(); apply(); measure(); DTC.navTheme(); DTC.reveals();
     if (!still) { gsap.fromTo('.hero-copy', { opacity: 1 }, { opacity: 0, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top -24%', end: 'top -52%', scrub: true } }); gsap.to('#heroVideo', { yPercent: 12, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
       gsap.fromTo('#heroMedia', { clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: 'inset(0px 28px 0px 28px round 36px)', ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'top -55%', scrub: true } }); }
-    ScrollTrigger.addEventListener('refresh', measure); ScrollTrigger.refresh();
+    ScrollTrigger.addEventListener('refresh', () => { measure(); ways(); }); ScrollTrigger.refresh();
     let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === rw && innerWidth <= 860 && Math.abs(innerHeight - rh) < 140) return; rw = innerWidth; rh = innerHeight; X.resize(); slide(); ScrollTrigger.refresh(); }, 160); });
     const target = location.hash && location.hash !== '#top' && document.querySelector(location.hash);
-    if (still || target || back || mem.seen) { skipIntro(); const y = target || (back ? mem.y : 0); if (y) requestAnimationFrame(() => lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : typeof y === 'number' ? scrollTo(0, y) : y.scrollIntoView()); }
+    if (!play) { skipIntro(); const y = target || (back ? mem.y : 0); if (y) requestAnimationFrame(() => lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : typeof y === 'number' ? scrollTo(0, y) : y.scrollIntoView()); }
     else intro();
   });
 })();

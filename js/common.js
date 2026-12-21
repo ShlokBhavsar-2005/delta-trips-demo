@@ -25,6 +25,12 @@ window.DTC = (() => {
   document.addEventListener('click', e => { const a = e.target.closest('[data-trip]'); if (!a) return; $$('[style*="view-transition"]').forEach(x => x.style.viewTransitionName = ''); const i = a.querySelector('img'); if (i) i.style.viewTransitionName = 'trip'; });
   addEventListener('pageshow', e => { if (e.persisted) { lenis && lenis.start(); ScrollTrigger.refresh(); } });
 
+  /* ---------- light and dark, remembered ---------- */
+  const root = document.documentElement, dark = () => root.dataset.theme === 'dark';
+  const paintTheme = () => { $('theme').setAttribute('aria-pressed', dark()); document.querySelector('meta[name=theme-color]').content = dark() ? '#150D20' : '#ffffff'; };
+  $('theme').onclick = () => { if (dark()) delete root.dataset.theme; else root.dataset.theme = 'dark'; try { localStorage.dtTheme = dark() ? 'dark' : 'light'; } catch {} paintTheme(); dispatchEvent(new Event('dt-theme')); };
+  paintTheme();
+
   /* ---------- the closing scene: the logo's waves, as wide as the page ---------- */
   function dawn() {
     const c = ['#ffc78f', '#ffb27a', '#f97e6b', '#e0165a', '#8d1458', '#3b1c4f', '#211630']; let d = '', l = '';

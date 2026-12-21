@@ -28,10 +28,10 @@ window.DTExplore = (() => {
   v.layers.push((c) => {
     if (look.q && look.a > 0) { // the line behind the vehicle
       const [x0, y0, x1, y1, x2, y2] = look.q, t = look.t, ax = x0 + (x1 - x0) * t, ay = y0 + (y1 - y0) * t, bx = x1 + (x2 - x1) * t, by = y1 + (y2 - y1) * t, p = new Path2D();
-      p.moveTo(x0, y0); p.quadraticCurveTo(ax, ay, ax + (bx - ax) * t, ay + (by - ay) * t); v.curve(p, '#D9145A', 1.6, look.a);
+      p.moveTo(x0, y0); p.quadraticCurveTo(ax, ay, ax + (bx - ax) * t, ay + (by - ay) * t); v.curve(p, v.C.line, 1.6, look.a);
     }
     if (active) { // threads from the marker to its cards
-      const s = v.toScreen(xy(active).x, xy(active).y); c.strokeStyle = '#211630'; c.lineWidth = 1;
+      const s = v.toScreen(xy(active).x, xy(active).y); c.strokeStyle = v.C.ink; c.lineWidth = 1;
       for (const k of cards) { c.globalAlpha = k.o.a * .7; c.beginPath(); c.moveTo(s.x, s.y); c.quadraticCurveTo(s.x + k.tx * .55, s.y + k.ty * .1, s.x + k.tx * k.o.a, s.y + k.ty * k.o.a); c.stroke(); }
       c.globalAlpha = 1; v.block.push([s.x - 70, s.y - 110, s.x + 70, s.y + 14]);
     }
@@ -59,7 +59,7 @@ window.DTExplore = (() => {
   function setActive(id) {
     if (active === id) return; active = id; cards = []; pins.forEach(q => q.b.classList.toggle('here', q.p.id === id)); sec.classList.toggle('picked', !!id);
     gsap.killTweensOf(v, 'hiA');
-    if (id) { v.hi = new Path2D(DT_MAP.st[id]); v.hiA = 0; gsap.to(v, { hiA: 1, duration: .5, onUpdate: v.redraw }); } else { box.hidden = true; box.innerHTML = ''; gsap.to(v, { hiA: 0, duration: .3, onUpdate: v.redraw }); }
+    if (id) { v.hi = new Path2D(DT_MAP.st[id]); v.hiId = id; v.hiA = 0; gsap.to(v, { hiA: 1, duration: .5, onUpdate: v.redraw }); } else { box.hidden = true; box.innerHTML = ''; gsap.to(v, { hiA: 0, duration: .3, onUpdate: v.redraw }); }
   }
 
   /* ---------- pick a place: the marker becomes a vehicle and travels there ---------- */
