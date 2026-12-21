@@ -76,3 +76,10 @@ Vector map drawn from state boundaries from udit-001/india-maps-data.
 ## Fonts
 
 Cormorant, Figtree and Anek, all from Google Fonts under the SIL Open Font License.
+
+## Map and routes
+
+- Rivers, lakes, towns and railway lines: Natural Earth (public domain).
+- Road routes: © OpenStreetMap contributors (ODbL), calculated with OSRM.
+- Havelock, Neil Island, the Goa coast and ferry lines are simplified by hand. Some rail legs follow the road where the railway data has gaps.
+- Travel times, services, dates, seats and prices are samples.

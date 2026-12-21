@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Delta Trips</title>
+<meta name="description" content="Well-planned trips across India by air, rail, road and water.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="trip">
+<a class="skip" href="#written">Skip to the written plan</a>
+<script src="js/shell.js"></script>
+
+<header class="nav clear" id="nav">
+  <a class="brand" id="brand" href="index.html" aria-label="Delta Trips, home">
+    <span class="brand-mark" aria-hidden="true"><svg class="on-light"><use href="#mark"/></svg><svg class="on-dark"><use href="#mark-dark"/></svg></span>
+    <span class="brand-text"><b>Delta Trips</b><i data-tagline><b>One life.</b> Take the trip.</i></span>
+  </a>
+  <nav aria-label="Main"><a href="#dates">Dates</a><a href="#journey">The journey</a><a href="#written">Day by day</a><a href="index.html#packages">All trips</a></nav>
+  <a class="btn" href="#plan">Enquire</a>
+</header>
+
+<main id="top">
+  <section class="t-hero" id="hero" data-nav="clear">
+    <img id="tPhoto" alt=""><div class="hero-shade"></div>
+    <div class="hero-copy">
+      <a class="back" id="tBack" href="index.html#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span></span></a>
+      <h1 id="tName"></h1>
+      <div class="t-foot"><p id="tLine"></p><dl id="tFacts"></dl></div>
+    </div>
+  </section>
+
+  <section class="dates" id="dates" data-nav="light">
+    <div class="wrap">
+      <h2 data-hop>When would you <em>like to go?</em></h2>
+      <div class="d-months" id="dMonths" role="group" aria-label="Month"></div>
+      <div class="d-list" id="dList" role="group" aria-label="Departures"></div>
+    </div>
+  </section>
+
+  <section class="journey" id="journey" data-nav="light" aria-label="The journey on the map">
+    <div class="j-stage" id="jStage">
+      <canvas id="jCanvas" role="img" aria-label="Map of the route"></canvas>
+      <figure class="j-photo" id="jPhoto"><img alt=""></figure>
+      <p class="j-tag" id="jTag" aria-hidden="true"></p>
+      <div class="j-panel" id="jPanel"></div>
+      <div class="j-rail" id="jRail"></div>
+      <button class="btn ghost j-play" id="jPlay" type="button">Play the trip</button>
+      <div class="map-ctl">
+      <button class="round" id="zIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="round" id="zOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button class="round" id="zAll" type="button" aria-label="Reset zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    </div>
+  </section>
+
+  <section class="written" id="written" data-nav="light">
+    <div class="wrap written-in">
+      <aside><h2 data-hop>Day <em>by day</em></h2><p id="wWhen"></p><h3>Included</h3><ul class="inc" id="wInc"></ul><p class="w-price" id="wPrice"></p><a class="btn" href="#plan">Enquire</a></aside>
+      <ol class="w-days" id="wDays"></ol>
+    </div>
+  </section>
+
+  <section class="packs also" data-nav="light"><div class="wrap"><h2 data-hop>Or go <em>somewhere else</em></h2><div class="grid" id="also"></div></div></section>
+
+  <script>DTShell.plan()</script>
+</main>
+
+<script src="js/vendor/gsap.min.js"></script>
+<script src="js/vendor/ScrollTrigger.min.js"></script>
+<script src="js/vendor/MorphSVGPlugin.min.js"></script>
+<script src="js/vendor/SplitText.min.js"></script>
+<script src="js/vendor/lenis.min.js"></script>
+<script src="js/map-data.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/data.js"></script>
+<script src="js/journeys.js"></script>
+<script src="js/select.js"></script>
+<script src="js/common.js"></script>
+<script src="js/mapview.js"></script>
+<script src="js/traveller.js"></script>
+<script src="js/trip.js"></script>
+</body>
+</html>
