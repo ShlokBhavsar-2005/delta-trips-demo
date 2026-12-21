@@ -109,7 +109,7 @@
   }
 
   /* ---------- back goes up one part of the page (or to the trip you came from), home goes to the top ---------- */
-  const came = /trip\.html/.test(document.referrer) && history.length > 1, order = ['hero', 'map', 'packages', 'plan'];
+  const came = /\/trip(\.html)?(\?|$)/.test(document.referrer) && history.length > 1, order = ['hero', 'map', 'packages', 'plan'];
   const where = () => order.reduce((n, id, i) => scrollY > secs[id].t - vh * .4 ? i : n, 0);
   const ways = () => { if (secs.hero) { const n = where(); $('ways').classList.toggle('on', n > 0 || came); $('goHome').hidden = !n; } };
   addEventListener('scroll', ways, { passive: true });
