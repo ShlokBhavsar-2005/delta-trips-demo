@@ -62,7 +62,7 @@ window.DT = (() => {
   packages.forEach(p => { p.cover = cover[p.id] || 1; });
 
   return {
-    tagline: ['One life.', 'Take the trip.'], // edit the tagline here: bold part, then the rest
+    tagline: ['One life.', 'Take that trip.'], // edit the tagline here: bold part, then the rest
     places, packages,
     vehicles: { plane:'By air', train:'By rail', bus:'By road', boat:'By water' },
     months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
