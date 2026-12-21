@@ -20,8 +20,7 @@
       km = Math.round(6371 * Math.acos(Math.sin(A.lat * r) * Math.sin(B.lat * r) + Math.cos(A.lat * r) * Math.cos(B.lat * r) * Math.cos((B.lon - A.lon) * r)));
     } else { const R = DT_GEO.routes[`${{ train: 'train', boat: 'boat', walk: 'walk' }[m] || 'road'} ${a} ${b}`]; km = R[0]; pts = R[1].split(' ').map(s => s.split(',').map(Number)); }
     const at = [0]; for (let n = 1; n < pts.length; n++) at.push(at[n - 1] + Math.hypot(pts[n][0] - pts[n - 1][0], pts[n][1] - pts[n - 1][1]));
-    const path = new Path2D(); pts.forEach((s, n) => n ? path.lineTo(s[0], s[1]) : path.moveTo(s[0], s[1]));
-    const leg = { m, a, b, A, B, dep: h * 60 + mm, min: +min, km: Math.max(1, km), pts, at, len: at[at.length - 1] || 1, path, day: i, t: 0 }; legs.push(leg); return leg;
+        const leg = { m, a, b, A, B, dep: h * 60 + mm, min: +min, km: Math.max(1, km), pts, at, len: at[at.length - 1] || 1, day: i, t: 0 }; legs.push(leg); return leg;
   }); });
   v.skip = new Set(legs.flatMap(g => [g.A.name, g.B.name])); v.skip.add('New Delhi');
   const along = (g, t) => { const d = clamp(0, 1, t) * g.len; let a = 0, b = g.at.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (g.at[m] <= d) a = m; else b = m; } const f = (d - g.at[a]) / (g.at[b] - g.at[a] || 1); return { x: g.pts[a][0] + (g.pts[b][0] - g.pts[a][0]) * f, y: g.pts[a][1] + (g.pts[b][1] - g.pts[a][1]) * f }; };
@@ -75,7 +74,7 @@
   plan.days.forEach((d, i) => {
     let m = 0, t = 0; d.steps = [];
     for (const c of (F.seq[p.id] || {})[i + 1] || 'm'.repeat(d.legs.length) + 't'.repeat(d.todo.length)) {
-      let s; if (c === 'm') { const g = d.legs[m++]; where = g.b; s = { type: 'move', g, day: i, pics: pics(ride(g)).slice(0, 1), go: 6 + Math.min(3.5, g.km / 300) }; s.secs = s.go + 4; }
+      let s; if (c === 'm') { const g = d.legs[m++]; where = g.b; s = { type: 'move', g, day: i, pics: pics(ride(g)).slice(0, 1), go: 1.2 + Math.min(1, g.km / 1200) }; s.secs = s.go + 2.6; }
       else { const [tag, topic] = F.trips[p.id][i][t]; s = { type: 'do', day: i, at: where, text: d.todo[t++], tag, pics: pics(topic) }; s.secs = Math.max(8, s.pics.length * PIC); }
       s.i = steps.length; steps.push(s); d.steps.push(s);
     }
@@ -83,17 +82,17 @@
   steps.push({ type: 'end', secs: 1e9 }); steps.forEach((s, i) => { s.i = i; });
 
   const clockwork = { anim: 0, wait: 0 }, face = { f: 1 }, me = { x: 0, y: 0, r: 0, shape: 'pin', f: 1 };
-  let cur = null, lit = null, words = null, whole, stay, spotAt = { x: 0, y: 0 }, from = null, auto = false, hold = false, seen = false, dirty = true, pic = 0;
+  let cur = null, phone = {}, lit = null, words = null, whole, stay, spotAt = { x: 0, y: 0 }, from = null, auto = false, hold = false, seen = false, dirty = true, pic = 0;
   const mix = (a, b, t) => a * Math.pow(b / a, t), ease = t => t * t * (3 - 2 * t);
 
   function frame() { // where everything stands: the photo is the big thing, the place and its words sit right beside it (under it on a phone)
-    const W = $('jStage').clientWidth, H = $('jStage').clientHeight, m = small(), nav = m ? 68 : 84, pad = clamp(20, 92, W * .052), st = $('jStage').style; let pw, ph, x, y, tw; v.size(W, H);
-    if (m) { const top = nav + 52, th = H < 720 ? 118 : 136; ph = Math.min((W - 60) * 1.2, H - top - 74 - th - 82); pw = Math.min(W - 60, ph * 1.1); x = (W - pw) / 2; y = top; spotAt = { x: W * .2, y: y + ph + 46 }; tw = W - pad * 2; }
-    else { ph = Math.min(H - nav - 56, W * .4 * 1.2, 740); pw = ph / 1.2; x = W - 138 - pw; y = nav + (H - nav - ph) / 2 - 6; spotAt = { x: pad + 74, y: H - 156 }; tw = x - pad - 56; }
-    v.eye.x = m ? W / 2 : W * .64; v.eye.y = m ? (nav + 60 + spotAt.y) / 2 : nav + (H - nav) / 2;
-    const w = m ? W * .72 : W * .44, h = m ? (spotAt.y - nav - 60) * .66 : H * .56; legs.forEach(g => { g.fit = v.fit(g.pts, w, h, 26); }); whole = v.fit(legs.flatMap(g => g.pts), w * 1.12, h * 1.12, 6);
+    const W = $('jStage').clientWidth, H = $('jStage').clientHeight, m = small(), nav = m ? 68 : 84, pad = clamp(20, 92, W * .052), st = $('jStage').style; let pw, ph, x, y, tw, th, low; v.size(W, H); phone = { nav, H };
+    if (m) { th = H < 720 ? 114 : 132; spotAt = { x: pad + 20, y: nav + 94 }; ph = Math.min((W - 92) * 1.18, H - spotAt.y - 14 - th - 96); pw = Math.min(W - 92, ph * 1.1); x = (W - pw) / 2; y = spotAt.y + 14 + th; tw = W - pad * 2; low = nav + 58 + th; } // place and words on top, photo under them, buttons last
+    else { ph = Math.min(H - nav - 56, W * .4 * 1.2, 740); pw = ph / 1.2; x = W - 138 - pw; y = nav + (H - nav - ph) / 2 - 6; tw = x - pad - 56; spotAt = { x: pad + tw * .52, y: H - 156 }; }
+    v.eye.x = m ? W / 2 : W * .64; v.eye.y = m ? (low + H - 84) / 2 : nav + (H - nav) / 2;
+    const w = m ? W * .72 : W * .44, h = m ? (H - 84 - low) * .72 : H * .56; legs.forEach(g => { g.fit = v.fit(g.pts, w, h, 26); }); whole = v.fit(legs.flatMap(g => g.pts), w * 1.12, h * 1.12, 6);
     const near = {}; for (const g of legs) for (const s of [g.a, g.b]) near[s] = Math.max(near[s] || 0, g.fit.k); stay = s => clamp(3, 9, near[s] * .8); scatter(stay);
-    for (const [k, n] of Object.entries({ w: pw, h: ph, x, y, tw })) st.setProperty('--' + k, n.toFixed(1) + 'px'); st.setProperty('--ty', (m ? spotAt.y + 34 : H - spotAt.y + 62) + 'px'); v.photo = m ? { x: x + pw * .5, y: y + ph } : { x, y: y + ph * .74 }; if (cur) measureWords(); dirty = true;
+    for (const [k, n] of Object.entries({ w: pw, h: ph, x, y, tw })) st.setProperty('--' + k, n.toFixed(1) + 'px'); st.setProperty('--ty', (m ? 0 : H - spotAt.y + 62) + 'px'); st.setProperty('--low', low + 'px'); if (m && cur) seatWords(cur); v.photo = m ? { x: x + pw * .5, y: y + ph } : { x, y: y + ph * .74 }; if (cur) measureWords(); dirty = true;
   }
   function put(a, shape, r = 0, f = 1) { me.x = a.x; me.y = a.y; me.shape = shape; me.r = r; if (f !== me.f) { me.f = f; gsap.to(face, { f, duration: still ? 0 : .3, overwrite: true }); } }
   function show() {
@@ -101,24 +100,24 @@
     if (s.type === 'over' || s.type === 'end') { c = whole; put(o, 'pin'); }
     else if (s.type === 'do') { const a = spot[s.at], k = stay(s.at) * .8; c = { x: a.x + (v.eye.x - spotAt.x) / k, y: a.y + (v.eye.y - spotAt.y) / k, k }; put(a, 'pin'); }
     else {
-      const g = s.g, t = still ? 1 : clamp(0, 1, (T0 - 1.6) / s.go), e = ease(t), P = along(g, e), k = Math.sqrt(Math.sin(Math.PI * t)), a = Math.min(stay(g.a), g.fit.k * 4), b = Math.min(stay(g.b), g.fit.k * 4); g.t = e;
+      const g = s.g, t = still ? 1 : clamp(0, 1, (T0 - .45) / s.go), e = ease(t), P = along(g, e), k = Math.sqrt(Math.sin(Math.PI * t)), a = Math.min(stay(g.a), g.fit.k * 4), b = Math.min(stay(g.b), g.fit.k * 4); g.t = e;
       c = { x: P.x + (g.fit.x - P.x) * k * .55, y: P.y + (g.fit.y - P.y) * k * .55, k: mix(mix(a, b, t), g.fit.k, k) };
       const q = along(g, e - .06), f = along(g, e + .06), dx = f.x - q.x, dy = f.y - q.y, side = dx < 0 ? -1 : 1;
       if (g.m === 'fly') put(P, 'plane', Math.atan2(dy, dx) * 57.3); else if (g.m === 'walk') put(P, 'pin'); else put(P, how[g.m][1], clamp(-16, 16, Math.atan2(dy, Math.abs(dx)) * 57.3) * side, side);
       $('jTag').innerHTML = `<b>${clock(g.dep + g.min * e)}</b>${num(Math.round(g.km * e))} of ${num(g.km)} km`;
     }
-    const e = still || !from ? 1 : ease(clamp(0, 1, T0 / 2.4));
+    const e = still || !from ? 1 : ease(clamp(0, 1, T0 / (s.type === 'move' ? .9 : 1.7)));
     if (e < 1) c = { x: from.x + (c.x - from.x) * e, y: from.y + (c.y - from.y) * e, k: mix(from.k, c.k, e) };
     v.set({ x: c.x, y: c.y, k: clamp(.15, 40, c.k) });
   }
 
   /* ---------- moving between steps ---------- */
-  const shut = s => s.type === 'move' ? s.go + 2 : 2.8; // when a step has stopped moving
+  const shut = s => s.type === 'move' ? s.go + 1 : 2; // when a step has stopped moving
   function go(i) {
     i = clamp(0, steps.length - 1, i); from = cur ? { x: v.cam.x, y: v.cam.y, k: v.cam.k } : null; cur = steps[i]; clockwork.anim = clockwork.wait = 0; hold = false; dirty = true;
     $('jTag').classList.toggle('on', cur.type === 'move'); say(cur); photos(cur); if (cur.type === 'end') auto = false; buttons();
     $('jRail').style.setProperty('--p', clamp(0, 1, ((cur.day === undefined ? (i ? N - 1 : 0) : cur.day)) / (N - 1)).toFixed(3));
-    for (const s of steps.slice(i + 1, i + 3)) (s.pics || []).forEach(u => { new Image().src = u; });
+    for (const s of steps.slice(i + 1, i + 3)) (s.pics || []).forEach(u => { const im = new Image(); im.src = u; im.decode && im.decode().catch(() => {}); });
   }
   function buttons() {
     const b = $('jPlay'); $('jPrev').disabled = !cur.i; $('jNext').disabled = cur.type === 'end';
@@ -127,8 +126,8 @@
   function play(on) { auto = on; hold = !on; if (on && (cur.type === 'over' || cur.type === 'end')) go(1); buttons(); if (on && !seen) DTC.scrollTo($('journey')); }
   function photos(s) {
     const el = $('jShots'); [...el.children].forEach(old => { if (!old.classList.contains('bye')) { old.classList.add('bye'); setTimeout(() => old.remove(), 500); } }); pic = 0; if (!s.pics || !s.pics.length) return;
-    const b = document.createElement('div'); b.className = 'deck' + (s.type === 'move' ? ' mini' : '');
-    b.innerHTML = s.pics.map((u, n) => `<figure><img src="${u}" alt="${s.text || moveText(s.g)}" draggable="false"></figure>`).join('') + (s.pics.length > 1 ? `<div class="dots">${s.pics.map(() => '<i></i>').join('')}</div>` : '') + `<button class="round see" type="button" aria-label="See photos bigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></button>`;
+    const b = document.createElement('div'); b.className = 'deck' + (s.type === 'move' ? ' mini' : ''); if (small() && s.type === 'do') { const h = parseFloat($('jStage').style.getPropertyValue('--h')), t = words[3] + 6; b.style.top = t + Math.max(4, (phone.H - 84 - t - h) / 2) + 'px'; }
+    b.innerHTML = s.pics.map((u, n) => `<figure><img src="${u}" alt="${s.text || moveText(s.g)}" draggable="false" decoding="async"></figure>`).join('') + (s.type === 'do' && s.pics.length > 1 ? `<button class="round flick l" type="button" data-f="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="round flick r" type="button" data-f="1" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : '') + (s.pics.length > 1 ? `<div class="dots">${s.pics.map(() => '<i></i>').join('')}</div>` : '') + `<button class="round see" type="button" aria-label="See photos bigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></button>`;
     el.append(b); turn(0); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('in')));
   }
   function turn(n) { // bring photo n to the front of the stack
@@ -137,28 +136,33 @@
   }
   $('jNext').onclick = () => go(cur.i + 1); $('jPrev').onclick = () => go(cur.i - 1); $('jPlay').onclick = () => play(!auto);
 
-  /* ---------- photos, full size: swipe or use the arrows, tap anywhere to come back ---------- */
-  const big = $('big'), row = $('bigRow'); let bigN = 0;
+  /* ---------- this activity's photos, full size: swipe or use the arrows; past the last one, or a tap anywhere, brings you back to the map ---------- */
+  const big = $('big'), row = $('bigRow'); let bigN = 0, spotN = 0, arrived = 0;
   function open() {
-    // this activity first, then everything else at the same place
-    const rest = cur.type === 'do' ? steps.filter(s => s !== cur && s.type === 'do' && s.at === cur.at && s.pics.length) : [], all = []; for (const s of [cur, ...rest]) s.pics.forEach((u, n) => { if (!all.some(a => a.u === u)) all.push({ u, s, n }); });
-    row.innerHTML = all.map((a, i) => `<figure><img src="${a.u}" alt="" ${i > 3 ? 'loading="lazy"' : ''} draggable="false"><figcaption><b>${a.s.text || moveText(a.s.g)}</b><span>${a.s.type === 'do' ? spot[a.s.at].name + ', ' : ''}day ${a.s.day + 1}</span></figcaption></figure>`).join('');
-    bigN = all.length; big.classList.toggle('one', bigN < 2); big.showModal(); lenis && lenis.stop(); row.scrollLeft = row.children[pic].offsetLeft - (row.clientWidth - row.children[pic].offsetWidth) / 2; mark();
+    const all = cur.pics.map(u => ({ u, s: cur }));
+    row.innerHTML = all.map((a, i) => `<figure><img src="${a.u}" alt="" ${i > 3 ? 'loading="lazy"' : ''} draggable="false"><figcaption><b>${a.s.text || moveText(a.s.g)}</b><span>${a.s.type === 'do' ? spot[a.s.at].name + ', ' : ''}${all.length > 1 ? `photo ${i + 1} of ${all.length}` : `day ${a.s.day + 1}`}</span></figcaption></figure>`).join('');
+    bigN = all.length; big.classList.toggle('one', bigN < 2); big.showModal(); big.focus({ preventScroll: true }); lenis && lenis.stop(); history.pushState({ big: 1 }, ''); arrived = performance.now(); row.scrollLeft = row.children[pic].offsetLeft - (row.clientWidth - row.children[pic].offsetWidth) / 2; mark();
   }
   const seat = () => { const c = row.scrollLeft + row.clientWidth / 2; return [...row.children].reduce((b, f, i) => { const d = Math.abs(f.offsetLeft + f.offsetWidth / 2 - c); return d < b[0] ? [d, i] : b; }, [1e9, 0])[1]; };
-  const mark = () => { const n = seat(); [...row.children].forEach((f, i) => f.classList.toggle('on', i === n)); $('bigP').disabled = !n; $('bigN').disabled = n === bigN - 1; };
-  const slide = d => { const f = row.children[seat() + d]; if (f) row.scrollTo({ left: f.offsetLeft - (row.clientWidth - f.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); };
+  const mark = () => { const n = seat(); [...row.children].forEach((f, i) => f.classList.toggle('on', i === n)); $('bigP').disabled = !n; if (n !== spotN) { spotN = n; arrived = performance.now(); } };
+  const finish = () => { if (!big.open) return; big.close(); if (auto) go(cur.i + 1); }; // seen them all: the trip carries on
+  const slide = d => { const n = seat() + d, f = row.children[n]; if (n >= bigN) finish(); else if (f) row.scrollTo({ left: f.offsetLeft - (row.clientWidth - f.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); };
   row.addEventListener('scroll', mark, { passive: true });
   big.onclick = e => { const b = e.target.closest('button'); if (b && b.id === 'bigP') slide(-1); else if (b && b.id === 'bigN') slide(1); else big.close(); };
   big.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); slide(e.key === 'ArrowRight' ? 1 : -1); } };
-  big.onclose = () => { lenis && lenis.start(); dirty = true; };
+  big.onclose = () => { lenis && lenis.start(); dirty = true; if (history.state && history.state.big) history.back(); };
+  addEventListener('popstate', () => { if (big.open) big.close(); }); if (history.state && history.state.big) history.replaceState(null, ''); // the phone's own back swipe closes the photos first
+  { let x = null, y = 0, last = false, push = 0; const end = () => seat() === bigN - 1;
+    row.addEventListener('touchstart', e => { x = e.touches.length === 1 ? e.touches[0].clientX : null; y = e.touches[0].clientY; last = end(); }, { passive: true });
+    row.addEventListener('touchend', e => { if (x !== null && last && x - e.changedTouches[0].clientX > 50 && Math.abs(e.changedTouches[0].clientY - y) < 80) { e.preventDefault(); finish(); } x = null; });
+    row.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; if (!end() || performance.now() - arrived < 700 || e.deltaX < 0) { push = 0; return; } if ((push += e.deltaX) > 160) { push = 0; finish(); } }, { passive: true }); }
   { // on the map: swipe flicks through the stack, a tap opens it; up and down still scrolls the page
     const el = $('jShots'); let x = null, swiped = false; el.addEventListener('pointerdown', e => { x = e.clientX; swiped = false; });
-    el.addEventListener('pointerup', e => { if (x === null || !cur.pics) return; const d = e.clientX - x; x = null; if (Math.abs(d) > 30) { swiped = true; turn(pic + (d > 0 ? -1 : 1)); clockwork.wait = pic * PIC; } }); el.addEventListener('pointercancel', () => { x = null; });
-    el.addEventListener('click', e => { if (swiped) swiped = false; else if (cur.pics && cur.pics.length && e.target.closest('.deck:not(.bye)')) open(); });
+    el.addEventListener('pointerup', e => { if (x === null || !cur.pics || e.target.closest('button')) return; const d = e.clientX - x; x = null; if (Math.abs(d) > 30) { swiped = true; turn(pic + (d > 0 ? -1 : 1)); clockwork.wait = pic * PIC; } }); el.addEventListener('pointercancel', () => { x = null; });
+    el.addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f) { turn(pic + +f.dataset.f); clockwork.wait = pic * PIC; } else if (swiped) swiped = false; else if (cur.pics && cur.pics.length && e.target.closest('.deck:not(.bye)')) open(); });
   }
   gsap.ticker.add((t, ms) => { // runs before the map paints
-    if (!cur || !v.shown || big.open) return; const dt = Math.min(.1, ms / 1000), s = cur; if (dirty || (!hold && clockwork.anim < shut(s))) { if (!hold) clockwork.anim += dt; dirty = false; show(); }
+    if (!cur || !v.shown || big.open) return; const dt = Math.min(.25, ms / 1000), s = cur; if (dirty || (!hold && clockwork.anim < shut(s))) { if (!hold) clockwork.anim += dt; dirty = false; show(); }
     if (!auto || !seen || document.hidden) return; clockwork.wait += dt; $('jPlay').style.setProperty('--t', Math.min(1, clockwork.wait / s.secs).toFixed(3));
     if (s.type === 'do' && s.pics.length > 1) { const n = Math.min(s.pics.length - 1, Math.floor(clockwork.wait / PIC)); if (n !== pic) turn(n); }
     if (clockwork.wait >= s.secs) go(s.i + 1);
@@ -173,10 +177,11 @@
       : s.g ? `${when}<h2>${goes[s.g.m]} to <em>${s.g.B.name}</em></h2><p>${clock(s.g.dep)} from ${s.g.A.name}, ${span(s.g.min)}</p>`
       : `${when}<h2>${s.text}</h2>${last ? `<p>Tonight: ${d.stay}</p>` : ''}`;
     if (!still) gsap.from(el.children, { y: 26, opacity: 0, duration: .9, stagger: .09, ease: 'power3.out' });
-    measureWords(); if (lit === s) return; lit = s;
+    seatWords(s); measureWords(); if (lit === s) return; lit = s;
     const rail = $('jRail'), bs = $$('button', rail); bs.forEach((b, i) => { b.classList.toggle('now', i === s.day); b.classList.toggle('past', s.type === 'end' || i < s.day); if (i === s.day) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     if (small()) rail.scrollTo({ left: bs[s.day || 0].offsetLeft - rail.clientWidth / 2 + 20, behavior: still ? 'auto' : 'smooth' });
   }
+  function seatWords(s) { if (small()) $('jStage').style.setProperty('--ty', (s.type === 'do' ? spotAt.y + 12 : phone.nav + 56) + 'px'); }
   function measureWords() { const el = $('jSay'), l = [...el.children]; words = [el.offsetLeft - 8, el.offsetTop - 4, el.offsetLeft + Math.max(0, ...l.map(x => x.offsetWidth)) + 12, el.offsetTop + el.offsetHeight + 4]; dirty = true; } // the map keeps its own labels out of here
 
   // the country around each stop: a scatter of the same small drawings, peaks around a pass, palms around a beach
@@ -192,16 +197,16 @@
     if (!cur) return; const d = $('jCanvas').width / v.W, n = steps.slice(0, cur.i).filter(s => s.g).length, Q = v.C;
     c.setTransform(d, 0, 0, d, 0, 0);
     for (const t of wild) { const a = clamp(0, 1, (v.cam.k / t.k - .45) * 2.4) * .5, s = v.toScreen(t.x, t.y); if (a > 0 && s.x > -40 && s.x < v.W + 40 && s.y > -10 && s.y < v.H + 40 && !(words && s.x > words[0] - 20 && s.x < words[2] + 20 && s.y > words[1] && s.y < words[3] + 24)) v.icon(t.icon, s.x, s.y, t.s * Math.min(1.5, v.cam.k / t.k), a); }
-    legs.forEach((g, i) => { if (i >= n) v.curve(g.path, Q.town, 1.2, .8, [2, 6]); });
-    legs.forEach((g, i) => { if (i < n) v.curve(g.path, Q.line, 1.4, .4); });
-    if (cur.type === 'move' && cur.g.t > .002) v.curve(cur.g.path, Q.line, 2.4, 1, [cur.g.len * cur.g.t * v.cam.k, 1e6]);
+    legs.forEach((g, i) => { if (i >= n) v.route(g, Q.town, 1.2, .8, [2, 6]); });
+    legs.forEach((g, i) => { if (i < n) v.route(g, Q.line, 1.4, .4); });
+    if (cur.type === 'move' && cur.g.t > .002) v.route(cur.g, Q.line, 2.4, 1, null, cur.g.t);
     c.setTransform(d, 0, 0, d, 0, 0);
     if (cur.type === 'do' && cur.pics.length) { const a = v.toScreen(me.x, me.y), b = v.photo; c.strokeStyle = Q.line; c.lineWidth = 1.2; c.setLineDash([2, 5]); c.lineCap = 'round'; c.beginPath(); if (!small()) { c.moveTo(a.x + 16, a.y - 6); c.quadraticCurveTo(b.x - 40, a.y - 6, b.x, b.y); } c.stroke(); c.setLineDash([]); } // ties the photo to its place
     const hot = cur.type === 'do' ? [cur.at] : cur.type === 'move' ? [cur.g.b, cur.g.a] : [plan.from], used = words ? [words] : []; if (words) v.block.push(words);
     for (const id of new Set([...hot, ...stops])) {
       const a = spot[id], s = v.toScreen(a.x, a.y); if (s.x < -60 || s.y < -20 || s.x > v.W + 60 || s.y > v.H + 60) continue;
       c.fillStyle = Q.land; c.strokeStyle = Q.line; c.lineWidth = 1.6; c.beginPath(); c.arc(s.x, s.y, 4, 0, 7); c.fill(); c.stroke();
-      if (small() && cur.type === 'do' && id === cur.at) { const r = [s.x - 20, s.y - 40, s.x + 190, s.y + 12]; used.push(r); v.block.push(r); v.label(a.name, s.x + 20, s.y - 11, { font: 'italic 600 23px Cormorant, serif' }); continue; } // on a phone the name sits next to the marker, the words below
+      if (small() && cur.type === 'do' && id === cur.at) { const r = [s.x - 20, s.y - 40, s.x + 190, s.y + 12]; used.push(r); v.block.push(r); v.label(a.name, s.x + 20, s.y - 11, { font: 'italic 600 23px Cormorant, serif' }); continue; } // on a phone the name sits next to the marker, the words under it
       const b = [s.x - 58, s.y - 12, s.x + 66, s.y + 34]; if (used.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) continue; used.push(b); v.block.push(b);
       if (v.cam.k > .9) v.icon(a.icon, s.x + 46, s.y - 4, .62); v.label(a.name, s.x, s.y + 22, { align: 'center', font: 'italic 600 20px Cormorant, serif' });
     }
@@ -241,9 +246,10 @@
       gsap.from('.t-foot,.back', { opacity: 0, y: 18, duration: .9, delay: .35, ease: 'power3.out', clearProps: 'transform,opacity' }); gsap.to('#tPhoto', { yPercent: 9, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
     }
     ScrollTrigger.addEventListener('refresh', measure); ScrollTrigger.refresh(); T.start(scenes);
-    let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === rw && small() && Math.abs(innerHeight - rh) < 140) return; rw = innerWidth; rh = innerHeight; frame(); ScrollTrigger.refresh(); }, 160); });
-    const h = location.hash && location.hash !== '#top' && document.querySelector(location.hash), y = h || ((kind === 'back_forward' || kind === 'reload') && mem);
+    let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === rw && small() && Math.abs(innerHeight - rh) < 140) return; rw = innerWidth; rh = innerHeight; frame(); photos(cur); ScrollTrigger.refresh(); }, 160); });
+    const fresh = kind === 'reload'; if (fresh && location.hash) history.replaceState(null, '', location.pathname + location.search); // a refresh starts from the top
+    const h = !fresh && location.hash && location.hash !== '#top' && document.querySelector(location.hash), y = (kind === 'back_forward' && mem) || h || 0;
     if (y) requestAnimationFrame(() => lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : typeof y === 'number' ? window.scrollTo(0, y) : y.scrollIntoView());
   });
-  addEventListener('pagehide', () => { try { sessionStorage['dt-' + p.id] = Math.round(scrollY); } catch {} });
+  addEventListener('pagehide', () => { auto = hold = false; clockwork.anim = 99; if (cur) buttons(); try { sessionStorage['dt-' + p.id] = Math.round(scrollY); } catch {} });
 })();

@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
-<script>(d=>{d.classList.add('js');try{if(localStorage.dtTheme==='dark')d.dataset.theme='dark'}catch{}})(document.documentElement)</script>
+<script>(d=>{d.classList.add('js');history.scrollRestoration='manual';try{if(localStorage.dtTheme==='dark')d.dataset.theme='dark'}catch{}})(document.documentElement)</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="trip">
@@ -59,7 +59,7 @@
         <button class="btn ghost" id="jNext" type="button">Next</button>
       </div>
     </div>
-    <dialog class="big" id="big" aria-label="Photos">
+    <dialog class="big" id="big" tabindex="-1" aria-label="Photos">
       <div class="big-row" id="bigRow" data-lenis-prevent></div>
       <button class="round big-x" id="bigX" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <button class="round big-p" id="bigP" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>

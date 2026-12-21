@@ -75,9 +75,9 @@
   }
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && !still ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .05 });
 
-  /* ---------- intro: once per visit ---------- */
+  /* ---------- intro: on the first visit and on every refresh ---------- */
   function ready() { io.observe($('heroVideo')); lenis && lenis.start(); }
-  function skipIntro() { document.documentElement.classList.remove('intro-on'); $('intro').classList.add('done'); nav.classList.remove('pre'); $('heroClip').classList.remove('pre'); T.start(scenes); ready(); }
+  function skipIntro() { document.documentElement.classList.remove('intro-on', 'intro-run'); $('intro').classList.add('done'); nav.classList.remove('pre'); $('heroClip').classList.remove('pre'); T.start(scenes); ready(); }
   function intro() {
     scrollTo(0, 0); lenis && lenis.stop();
     const box = $('intro'), lock = $('lock'), clip = $('heroClip'), mark = lock.querySelector('.lock-mark'), b = lock.querySelector('b'), i = lock.querySelector('i');
@@ -87,8 +87,8 @@
     const dawn = DTLogo.build($('dawn'), 'dw', document.documentElement.dataset.theme === 'dark'), box0 = { x: cx, y: K.top + 50 * u, w: K.width }, o = { t: 0 };
     const to = [cx, -vh * 1.5, cx + vw * 1.7, vh * 1.08, cx - vw * 1.7, vh * 1.08], c = { p: 0 };
     const setClip = () => { const q = from.map((v, k) => (v + (to[k] - v) * c.p).toFixed(1)); clip.style.clipPath = `polygon(${q[0]}px ${q[1]}px,${q[2]}px ${q[3]}px,${q[4]}px ${q[5]}px)`; };
-    box.style.visibility = 'visible'; document.documentElement.classList.remove('intro-on');
-    const tl = gsap.timeline({ onComplete: () => { box.classList.add('done'); ready(); } });
+    box.style.visibility = 'visible'; box.style.background = 'var(--bg)'; document.documentElement.classList.remove('intro-on');
+    const tl = gsap.timeline({ onComplete: () => { box.classList.add('done'); document.documentElement.classList.remove('intro-run'); ready(); ScrollTrigger.refresh(); } });
     const paint = () => { const x = DTLogo.draw(dawn, o.t, vw, vh, box0); lock.style.transform = `translateX(${shift * (1 - x)}px)`; }; paint();
     // colours cover the page, then pour into one triangle while the name comes out beside it
     tl.set(sb.chars, { yPercent: 115 }).set(si.words, { yPercent: 130 }).set('#heroTitle .ln>span', { yPercent: 112 }).set('#heroFoot', { opacity: 0, y: 24 })
@@ -97,7 +97,7 @@
       .to(si.words, { yPercent: 0, duration: .8, ease: 'expo.out', stagger: .07 }, 2.75)
       .call(() => { mark.style.visibility = 'visible'; $('dawn').style.display = 'none'; gsap.set(lock, { x: 0 }); }, null, 3.32)
       .add('open', 3.95)
-      .call(() => { clip.classList.remove('pre'); setClip(); $('heroVideo').play().catch(() => {}); }, null, 'open')
+      .call(() => { box.style.background = 'none'; clip.classList.remove('pre'); setClip(); $('heroVideo').play().catch(() => {}); }, null, 'open')
       .to(c, { p: 1, duration: 1.35, ease: 'power3.inOut', onUpdate: setClip, onComplete: () => { clip.style.clipPath = ''; } }, 'open')
       .call(() => box.classList.add('on-dark'), null, 'open+=.52').to(box, { color: '#fff', duration: .3 }, 'open+=.52')
       .to(lock, { x: N.left - L.left, y: N.top - L.top, scale: N.width / L.width, duration: 1.2, ease: 'power3.inOut' }, 'open+=.1')
@@ -108,12 +108,12 @@
     const hurry = () => tl.timeScale(3.5); ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(ev => addEventListener(ev, hurry, { once: true, passive: true }));
   }
 
-  /* ---------- back goes up one part of the page (or to the trip you came from), home goes to the top ---------- */
-  const came = /\/trip(\.html)?(\?|$)/.test(document.referrer) && history.length > 1, order = ['hero', 'map', 'packages', 'plan'];
+  /* ---------- back goes up one part of the page, home goes to the top; the top is the root, so nothing to go back to there ---------- */
+  const order = ['hero', 'map', 'packages', 'plan'];
   const where = () => order.reduce((n, id, i) => scrollY > secs[id].t - vh * .4 ? i : n, 0);
-  const ways = () => { if (secs.hero) { const n = where(); $('ways').classList.toggle('on', n > 0 || came); $('goHome').hidden = !n; } };
+  const ways = () => { if (secs.hero) { const n = where(); $('ways').classList.toggle('on', n > 0); $('goHome').hidden = !n; } };
   addEventListener('scroll', ways, { passive: true });
-  $('goHome').href = '#top'; $('goBack').onclick = () => { const n = where(); if (n) DTC.scrollTo(n === 1 ? 0 : $(order[n - 1])); else history.back(); };
+  $('goHome').href = '#top'; $('goBack').onclick = () => { const n = where(); if (n) DTC.scrollTo(n === 1 ? 0 : $(order[n - 1])); };
 
   /* ---------- go ---------- */
   let mem = {}; try { mem = JSON.parse(sessionStorage.dt || '{}'); } catch {}
@@ -128,7 +128,7 @@
     ScrollTrigger.addEventListener('refresh', () => { measure(); ways(); }); ScrollTrigger.refresh();
     let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === rw && innerWidth <= 860 && Math.abs(innerHeight - rh) < 140) return; rw = innerWidth; rh = innerHeight; X.resize(); slide(); ScrollTrigger.refresh(); }, 160); });
     const target = location.hash && location.hash !== '#top' && document.querySelector(location.hash);
-    if (!play) { skipIntro(); const y = target || (back ? mem.y : 0); if (y) requestAnimationFrame(() => lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : typeof y === 'number' ? scrollTo(0, y) : y.scrollIntoView()); }
+    if (!play) { skipIntro(); const y = back ? mem.y : target; if (y) requestAnimationFrame(() => lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : typeof y === 'number' ? scrollTo(0, y) : y.scrollIntoView()); }
     else intro();
   });
 })();

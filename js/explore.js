@@ -71,7 +71,7 @@ window.DTExplore = (() => {
     if (d < 4 || quick || still) { me.x = to.x; me.y = to.y; me.shape = 'pin'; v.fly({ ...to, k: closeK() }, still ? .01 : .9, { done: () => { setActive(id); show(id); } }); return; }
     const bend = Math.min(260, d * .22), cx = (from.x + to.x) / 2 + vy / d * bend * Math.sign(vx || 1), cy = (from.y + to.y) / 2 - Math.abs(vx) / d * bend;
     look.q = [from.x, from.y, cx, cy, to.x, to.y]; look.t = 0; look.a = 1; me.shape = p.by === 'bus' ? 'car' : p.by; gsap.killTweensOf(look);
-    v.fly({ ...to, k: closeK() }, 1.25 + Math.min(.7, d / 2600), {
+    v.fly({ ...to, k: closeK() }, .7 + Math.min(.45, d / 4000), {
       dip: v.cam.k > v.min * 1.6 ? Math.min(.6, d / DT_MAP.h * 1.2) : 0,
       step(t) {
         const u = 1 - t; me.x = u * u * from.x + 2 * u * t * cx + t * t * to.x; me.y = u * u * from.y + 2 * u * t * cy + t * t * to.y; look.t = t;

@@ -1,7 +1,15 @@
 /* The map engine shared by both pages: draws India on a canvas and handles zooming, dragging and pinching. */
 window.DTMapView = (() => {
   const M = DT_MAP, G = DT_GEO, P = s => new Path2D(s);
-  const land = P(M.land), far = P(M.far), inner = P(M.inner), rivers = P(G.rivers), lakes = P(G.lakes);
+  const land = P(M.land), far = P(M.far), lakes = P(G.lakes);
+  /* Long outlines are cut into short pieces, so a close-up never strokes the whole country: stroking all of it at high zoom could stall a laptop's graphics card. */
+  const cut = s => { const out = [], T = s.match(/[A-Za-z]|-?\d*\.?\d+/g), step = { M: 2, L: 2, Q: 4, C: 6, H: 1, V: 1 }; let i = 0, c = 'M', x = 0, y = 0, sx = 0, sy = 0, q = null, n = 0, rel = false;
+    const open = () => { q = { p: new Path2D(), b: [x, y, x, y] }; q.p.moveTo(x, y); out.push(q); n = 0; }, grow = (a, b) => { const o = q.b; if (a < o[0]) o[0] = a; if (b < o[1]) o[1] = b; if (a > o[2]) o[2] = a; if (b > o[3]) o[3] = b; };
+    while (i < T.length) { if (/[A-Za-z]/.test(T[i])) { rel = T[i] > 'Z'; c = T[i++].toUpperCase(); } if (c === 'Z') { if (q) { q.p.lineTo(sx, sy); grow(sx, sy); } x = sx; y = sy; q = null; c = 'L'; continue; }
+      const a = []; for (let k = 0; k < step[c]; k++) a.push(+T[i++] + (rel ? c === 'V' || (c !== 'H' && k % 2) ? y : x : 0)); if (c === 'M') { x = sx = a[0]; y = sy = a[1]; open(); c = 'L'; continue; } if (!q || n++ > 60) open();
+      if (c === 'H') a.push(y); else if (c === 'V') a.unshift(x); if (a.length === 2) q.p.lineTo(a[0], a[1]); else if (a.length === 4) q.p.quadraticCurveTo(...a); else q.p.bezierCurveTo(...a); for (let k = 0; k < a.length; k += 2) grow(a[k], a[k + 1]); x = a[a.length - 2]; y = a[a.length - 1]; }
+    return out; };
+  const landBits = cut(M.land), innerBits = cut(M.inner), riverBits = cut(G.rivers);
   const C = {}, tint = () => Object.assign(C, document.documentElement.dataset.theme === 'dark'
     ? { ink: '#EADFEA', land: '#221733', hi: '#4A2140', river: '#33566B', lake: '#274659', inner: '#5B4A6E', town: '#A698B3', halo: '#150D20', line: '#F2417E' }
     : { ink: '#211630', land: '#fff', hi: '#FFEADF', river: '#BBD9E4', lake: '#D6E9F0', inner: '#A99BB4', town: '#8D8199', halo: '#fff', line: '#D9145A' });
@@ -40,7 +48,7 @@ window.DTMapView = (() => {
   for (const k in art) art[k] = art[k].map(P);
 
   return cv => {
-    const c = cv.getContext('2d', { alpha: true });
+    const c = cv.getContext('2d', { alpha: true, willReadFrequently: !!window.chrome && matchMedia('(hover:hover)').matches });
     const cam = { x: M.w / 2, y: M.h / 2, k: .28 }, eye = { x: 0, y: 0 }; // map point cam.x,cam.y sits at screen point eye
     const v = { cam, eye, W: 0, H: 0, project, land: { w: M.w, h: M.h }, hi: null, hiA: 0, min: .2, max: 14, layers: [], block: [], onMove: null };
     waiting.push(() => { dirty = true; }); addEventListener('load', () => setTimeout(wantFine, 1200));
@@ -60,6 +68,16 @@ window.DTMapView = (() => {
     v.icon = (name, x, y, s, a = 1) => { const p = art[name]; if (!p || a <= 0) return; c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(s, s); c.lineWidth = 1.1 / s; c.strokeStyle = C.ink; c.fillStyle = C.land; c.fill(p[0]); c.stroke(p[0]); c.lineWidth = .8 / s; c.stroke(p[1]); c.restore(); };
     v.label = (text, x, y, o = {}) => { c.font = o.font || '500 12px Figtree, sans-serif'; c.textAlign = o.align || 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.globalAlpha = o.a === undefined ? 1 : o.a; c.strokeStyle = C.halo; c.lineWidth = 4; c.strokeText(text, x, y); c.fillStyle = o.color || C.ink; c.fillText(text, x, y); c.globalAlpha = 1; };
     v.curve = (d, color, w, a = 1, dash) => { c.save(); world(); c.strokeStyle = color; c.lineWidth = w / cam.k; c.globalAlpha = a; c.lineJoin = c.lineCap = 'round'; if (dash) c.setLineDash(dash.map(n => n / cam.k)); c.stroke(d); c.restore(); };
+    // a route in screen space, trimmed to the view; t draws only the first part of it
+    v.route = (g, color, w, a = 1, dash, t = 1) => {
+      const m = 30, end = g.len * t; c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.beginPath(); let px = null, py = null;
+      for (let i = 1; i < g.pts.length && g.at[i - 1] < end; i++) {
+        const A = g.pts[i - 1], B = g.pts[i], f = Math.min(1, (end - g.at[i - 1]) / (g.at[i] - g.at[i - 1] || 1)), x0 = eye.x + (A[0] - cam.x) * cam.k, y0 = eye.y + (A[1] - cam.y) * cam.k, dx = (B[0] - A[0]) * f * cam.k, dy = (B[1] - A[1]) * f * cam.k; let u = 0, z = 1, on = true;
+        for (const [p, q] of [[-dx, x0 + m], [dx, v.W + m - x0], [-dy, y0 + m], [dy, v.H + m - y0]]) { if (!p) { if (q < 0) on = false; } else { const r = q / p; if (p < 0) u = Math.max(u, r); else z = Math.min(z, r); } }
+        if (!on || u > z) { px = null; continue; } const ax = x0 + dx * u, ay = y0 + dy * u; if (px === null || Math.hypot(ax - px, ay - py) > .5) c.moveTo(ax, ay); c.lineTo(px = x0 + dx * z, py = y0 + dy * z);
+      }
+      c.strokeStyle = color; c.lineWidth = w; c.globalAlpha = a; c.lineJoin = c.lineCap = 'round'; if (dash) c.setLineDash(dash); c.stroke(); c.restore();
+    };
     v.onLand = (x, y) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); const q = c.isPointInPath(land, x, y); c.restore(); return q; };
     v.ctx = c; v.C = C; addEventListener('dt-theme', () => { tint(); dirty = true; });
     function world() { const k = cam.k * dpr; c.setTransform(k, 0, 0, k, (eye.x - cam.x * cam.k) * dpr, (eye.y - cam.y * cam.k) * dpr); }
@@ -72,9 +90,9 @@ window.DTMapView = (() => {
       c.lineJoin = c.lineCap = 'round'; c.fillStyle = C.land; if (near) { for (const q of fine.states) if (seen(q)) c.fill(q.p); } else c.fill(k < .5 ? far : land);
       if (v.hi && v.hiA > 0) { c.globalAlpha = v.hiA; c.fillStyle = C.hi; if (near && v.hiId) { for (const i of fine.hi[v.hiId]) if (seen(fine.states[i])) c.fill(fine.states[i].p); } else c.fill(v.hi); c.globalAlpha = 1; }
       const w = ss(.34, .7, k);
-      if (w > 0) { c.globalAlpha = w; c.strokeStyle = C.river; c.lineWidth = (1 + ss(1, 6, k)) / k; c.stroke(rivers); c.fillStyle = C.lake; c.fill(lakes); c.globalAlpha = 1; }
-      c.strokeStyle = C.inner; c.lineWidth = .9 / k; if (near) { for (const q of fine.inner) if (seen(q)) c.stroke(q.p); } else c.stroke(inner);
-      c.strokeStyle = C.ink; c.lineWidth = 1.3 / k; if (near) { for (const q of fine.edge) if (seen(q)) c.stroke(q.p); } else c.stroke(k < .5 ? far : land);
+      if (w > 0) { c.globalAlpha = w; c.strokeStyle = C.river; c.lineWidth = (1 + ss(1, 6, k)) / k; for (const q of riverBits) if (seen(q)) c.stroke(q.p); c.fillStyle = C.lake; c.fill(lakes); c.globalAlpha = 1; }
+      c.strokeStyle = C.inner; c.lineWidth = .9 / k; if (near) { for (const q of fine.inner) if (seen(q)) c.stroke(q.p); } else for (const q of innerBits) if (seen(q)) c.stroke(q.p);
+      c.strokeStyle = C.ink; c.lineWidth = 1.3 / k; if (near) { for (const q of fine.edge) if (seen(q)) c.stroke(q.p); } else if (k < .5) c.stroke(far); else for (const q of landBits) if (seen(q)) c.stroke(q.p);
       c.setTransform(dpr, 0, 0, dpr, 0, 0); v.block = [];
       for (const f of v.layers) { c.setTransform(dpr, 0, 0, dpr, 0, 0); f(c, v); }
       c.setTransform(dpr, 0, 0, dpr, 0, 0); towns();
@@ -116,6 +134,9 @@ window.DTMapView = (() => {
         if (!armed && !e.ctrlKey) return; if (e.deltaY > 0 && v.atRest() && !e.ctrlKey) return;
         e.preventDefault(); e.stopPropagation(); const p = pos(e), d = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY; v.zoomBy(Math.exp(-clamp(-240, 240, d) * (e.ctrlKey ? .012 : .0024)), p.x, p.y); v.onUser && v.onUser();
       }, { passive: false });
+      { // Safari on a Mac reports trackpad pinches as its own gesture events
+        let s = 1; const g = e => e.preventDefault(); el.addEventListener('gesturestart', e => { g(e); s = 1; }); el.addEventListener('gestureend', g);
+        el.addEventListener('gesturechange', e => { g(e); if (touch) return; const p = pos(e); v.zoomBy(e.scale / s, p.x, p.y); s = e.scale; v.onUser && v.onUser(); }); }
       el.addEventListener('dblclick', e => { if (e.target.closest('a,button')) return; const p = pos(e); v.zoomBy(2, p.x, p.y); v.onUser && v.onUser(); });
       el.addEventListener('mousedown', e => { if (e.button || e.target.closest(own)) return; e.preventDefault(); armed = true; moved = false; v.stop(); drag = { sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 }; });
       addEventListener('mousemove', e => { if (!drag) return; if (!moved) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return; moved = true; el.classList.add('grab'); } move(drag, e.clientX, e.clientY); });
