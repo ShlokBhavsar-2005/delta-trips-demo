@@ -18,7 +18,7 @@
   }
   function render(l) {
     if (F.sort) l = [...l].sort((a, b) => a[F.sort] - b[F.sort] || a.price - b.price);
-    const total = l.length; if (!all) l = l.slice(0, 9);
+    const total = l.length; if (!all) l = l.slice(0, innerWidth <= 860 ? 6 : 9);
     $('count').textContent = total ? `Showing ${l.length} of ${total}` : ''; $('more').hidden = l.length === total; $('more').textContent = `Show all ${total} trips`;
     $('grid').innerHTML = l.map(DTC.card).join('') || '<p class="none">Nothing runs with those filters. Try another month or place.</p>'; ScrollTrigger.refresh();
   }

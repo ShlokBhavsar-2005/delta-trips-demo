@@ -51,19 +51,20 @@
       <canvas id="jCanvas" role="img" aria-label="Map of the route"></canvas>
       <div class="j-shots" id="jShots"></div>
       <p class="j-tag" id="jTag" aria-hidden="true"></p>
-      <div class="j-panel" id="jPanel"></div>
+      <div class="j-say" id="jSay" aria-live="polite"></div>
       <div class="j-rail" id="jRail"></div>
       <div class="j-go" id="jGo">
-        <button class="btn ghost" id="jPrev" type="button">Previous</button>
-        <button class="round j-play" id="jPlay" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M9 6v12M15 6v12"/><path class="b" d="M8.500 5.500v13l10-6.500z"/></svg></button>
-        <button class="btn j-next" id="jNext" type="button">Next</button>
+        <button class="btn ghost" id="jPrev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Previous</span></button>
+        <button class="btn j-play" id="jPlay" type="button">Play the trip</button>
+        <button class="btn ghost" id="jNext" type="button">Next</button>
       </div>
-      <div class="map-ctl">
-      <button class="round" id="zIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button class="round" id="zOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-      <button class="round" id="zAll" type="button" aria-label="Reset zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    </div>
+    <dialog class="big" id="big" aria-label="Photos">
+      <div class="big-row" id="bigRow" data-lenis-prevent></div>
+      <button class="round big-x" id="bigX" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="round big-p" id="bigP" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <button class="round big-n" id="bigN" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </dialog>
   </section>
 
   <section class="written" id="written" data-nav="light">

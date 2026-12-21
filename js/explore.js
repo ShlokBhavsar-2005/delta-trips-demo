@@ -15,7 +15,7 @@ window.DTExplore = (() => {
 
   function home() {
     const nav = small() ? 68 : 84;
-    if (small()) { const k = Math.min(v.W * .97 / DT_MAP.w, (v.H - nav - 190) / DT_MAP.h); return { x: DT_MAP.w / 2, y: DT_MAP.h / 2 - 42 / k, k }; }
+    if (small()) { const k = Math.min(v.W * .97 / DT_MAP.w, (v.H - nav - 190) / DT_MAP.h); return { x: DT_MAP.w / 2, y: DT_MAP.h / 2 - 34 / k, k }; }
     const k = Math.min((v.H - nav - 34) / DT_MAP.h, v.W * .62 / DT_MAP.w); return { x: DT_MAP.w / 2 - v.W * .15 / k, y: DT_MAP.h / 2, k };
   }
   v.home = home;
@@ -96,7 +96,7 @@ window.DTExplore = (() => {
     else if (!best && active) { const s = v.toScreen(xy(active).x, xy(active).y); if (s.x < -60 || s.y < 0 || s.x > v.W + 60 || s.y > v.H + 60) clear(); }
   };
   let hinted = false; function hint() { if (!hinted) { hinted = true; $('mapHint').classList.add('off'); } }
-  $('zIn').onclick = () => { v.zoomBy(1.8); hint(); }; $('zOut').onclick = () => { v.zoomBy(1 / 1.8); hint(); }; $('zAll').onclick = whole;
+  $('zAll').onclick = whole;
   addEventListener('keydown', e => { if (e.key === 'Escape' && active && !document.querySelector('.sel.open,.find.open')) whole(); });
   v.gestures(sec);
 

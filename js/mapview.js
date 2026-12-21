@@ -108,7 +108,7 @@ window.DTMapView = (() => {
        and at full zoom-out it hands the wheel back to the page. On touch, one finger scrolls the page
        until you have zoomed in; two fingers always pinch. */
     v.gestures = el => {
-      const own = '.map-ctl,.map-filters,input'; let moved = false, armed = false, lastY = scrollY, last = null, drag = null, touch = null;
+      const own = '.map-all,.map-filters,input'; let moved = false, armed = false, lastY = scrollY, last = null, drag = null, touch = null;
       const pos = e => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
       addEventListener('scroll', () => { if (Math.abs(scrollY - lastY) > 1) { armed = false; lastY = scrollY; last = null; } }, { passive: true });
       el.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) > 4) armed = true; if (!last) last = { x: e.clientX, y: e.clientY }; });
